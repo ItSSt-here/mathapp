@@ -176,6 +176,7 @@ function showPvpResult(result) {
   pvpResultShown = true;
   hidePvpPause();
   endGame(result.winner === localSide, result.surrendered);
+  offerRematch(document.getElementById('pvpRematchBtn')); // pvp-ui.js
 }
 
 // ---------- Opponent dropped out ----------

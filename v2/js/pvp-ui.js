@@ -180,6 +180,7 @@ let roomSession = null; // joinRoom()'s handle while in a room
 let pvpCountdownTimer = null;
 let pvpStarted = false;
 let pvpRejoining = false;
+let pvpRoomId = null;
 const PVP_COUNTDOWN_MS = 3000;
 
 async function openPvpLobby(params) {
@@ -195,6 +196,7 @@ async function openPvpLobby(params) {
   }
   matchMode = 'pvp';
   localSide = team;
+  pvpRoomId = roomId;
   title.textContent = 'מתחבר למשחק...';
   try {
     matchConfig = await fetchRoomConfig(roomId);
@@ -278,11 +280,44 @@ async function rejoinPvpMatch() {
   document.getElementById('pvpLobbyTitle').textContent = 'חוזר למשחק...';
   if (await roomSession.fetchResult()) {
     document.getElementById('pvpLobbyTitle').textContent = 'המשחק הזה כבר הסתיים';
-    document.getElementById('pvpLobbyInfo').textContent = 'לשחק שוב? בקשו מהמורה משחק חדש.';
+    document.getElementById('pvpLobbyInfo').textContent = 'אפשר לשחק שוב עם אותן הגדרות:';
     for (const t of ['player', 'computer']) document.getElementById(`pvpSeat-${t}`).textContent = '';
+    offerRematch(document.getElementById('pvpLobbyRematchBtn'));
     return;
   }
   beginPvpMatch(isPvpHost() ? await roomSession.fetchState() : null);
+}
+
+// ---------- Rematch: same settings, same sides, a fresh room ----------
+// See rematchRoomId() (net.js): both students' browsers know the next
+// room's id in advance. The button creates it (unless the opponent already
+// did) and moves this student into its lobby; meanwhile it watches for the
+// opponent getting there first, so it can say they're waiting.
+function offerRematch(btn) {
+  btn.style.display = '';
+  btn.disabled = false;
+  btn.textContent = '🔄 משחק חוזר';
+  watchRoomCreated(rematchRoomId(pvpRoomId), () => {
+    if (!btn.disabled) btn.textContent = '🔄 היריב מחכה! הצטרף למשחק החוזר';
+  }).catch(err => console.error(err));
+}
+
+async function goToRematch(btn) {
+  const nextId = rematchRoomId(pvpRoomId);
+  btn.disabled = true;
+  btn.textContent = 'עובר למשחק החוזר...';
+  try {
+    await createRoom({ player: matchConfig.player, computer: matchConfig.computer }, nextId);
+  } catch (err) {
+    // Already created by the opponent -- that's fine, just go there.
+    if (!/permission/i.test(err.code || err.message)) {
+      console.error(err);
+      btn.disabled = false;
+      btn.textContent = 'לא הצלחנו -- נסו שוב';
+      return;
+    }
+  }
+  location.href = buildRoomLink(nextId, localSide);
 }
 
 // Counts down to the shared start moment (server clock), then starts.
@@ -322,6 +357,10 @@ document.getElementById('pvpNewGameBtn').addEventListener('click', () => {
   document.getElementById('pvpLinksOverlay').classList.remove('show');
   openPvpSetup();
 });
+for (const id of ['pvpRematchBtn', 'pvpLobbyRematchBtn']) {
+  const btn = document.getElementById(id);
+  btn.addEventListener('click', () => goToRematch(btn));
+}
 document.getElementById('pvpReadyBtn').addEventListener('click', () => {
   if (!roomSession) return;
   roomSession.setReady(!document.getElementById('pvpReadyBtn').classList.contains('is-ready'));

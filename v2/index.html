@@ -13,7 +13,7 @@
      fetch of everything together instead of relying on cache timing to
      line up. No build step in this project, so this is manual -- there's
      nothing to automate it. -->
-<link rel="stylesheet" href="style.css?v=202609241800">
+<link rel="stylesheet" href="style.css?v=202609301200">
 </head>
 <body>
 
@@ -381,6 +381,8 @@
     <div class="pvp-seat" id="pvpSeat-computer"></div>
     <button class="restart-btn pvp-ready-btn" id="pvpReadyBtn" style="display:none">מוכן! ✋</button>
     <div class="pvp-countdown" id="pvpCountdown"></div>
+    <!-- Shown when this link's match is already over (rejoinPvpMatch()). -->
+    <button class="restart-btn pvp-rematch-btn" id="pvpLobbyRematchBtn" style="display:none">🔄 משחק חוזר</button>
   </div>
 </div>
 
@@ -576,6 +578,8 @@
       <button class="restart-btn" id="restartBtn">שחק שוב</button>
       <button class="restart-btn" id="changeDifficultyBtn">שנה מהירות</button>
       <button class="home-btn" id="reconfigureBtn">הגדר שוב</button>
+      <!-- PvP only: same settings, same sides, new round (pvp-ui.js). -->
+      <button class="restart-btn pvp-rematch-btn" id="pvpRematchBtn" style="display:none">🔄 משחק חוזר</button>
     </div>
   </div>
 </div>
@@ -586,32 +590,32 @@
      (see preloadSoldierSprites() in render.js). -->
 <div id="spritePreload" style="position:fixed; left:-9999px; top:-9999px; width:1px; height:1px; overflow:hidden;" aria-hidden="true"></div>
 
-<script src="js/config.js?v=202609241800"></script>
-<script src="js/helpers.js?v=202609241800"></script>
-<script src="js/exercise-core.js?v=202609241800"></script>
-<script src="js/exercise-division.js?v=202609241800"></script>
-<script src="js/exercise-fractions.js?v=202609241800"></script>
-<script src="js/exercise-fraction-arithmetic.js?v=202609241800"></script>
-<script src="js/exercise-addfractions.js?v=202609241800"></script>
-<script src="js/exercise-subtractfractions.js?v=202609241800"></script>
-<script src="js/exercise-mixednumbers.js?v=202609241800"></script>
-<script src="js/exercise-addfractionsadvanced.js?v=202609241800"></script>
-<script src="js/exercise-letters.js?v=202609241800"></script>
-<script src="js/exercise-abc.js?v=202609241800"></script>
-<script src="js/exercise-nikud.js?v=202609241800"></script>
-<script src="js/exercise-compare.js?v=202609241800"></script>
-<script src="js/exercise-vocabulary.js?v=202609241800"></script>
-<script src="js/exercise-grammar.js?v=202609241800"></script>
-<script src="js/exercise-decimals.js?v=202609241800"></script>
-<script src="js/terrain.js?v=202609241800"></script>
-<script src="js/match.js?v=202609241800"></script>
-<script src="js/net.js?v=202609241800"></script>
-<script src="js/combat.js?v=202609241800"></script>
-<script src="js/render.js?v=202609241800"></script>
-<script src="js/commands.js?v=202609241800"></script>
-<script src="js/sync.js?v=202609241800"></script>
-<script src="js/pvp-ui.js?v=202609241800"></script>
-<script src="js/main.js?v=202609241800"></script>
+<script src="js/config.js?v=202609301200"></script>
+<script src="js/helpers.js?v=202609301200"></script>
+<script src="js/exercise-core.js?v=202609301200"></script>
+<script src="js/exercise-division.js?v=202609301200"></script>
+<script src="js/exercise-fractions.js?v=202609301200"></script>
+<script src="js/exercise-fraction-arithmetic.js?v=202609301200"></script>
+<script src="js/exercise-addfractions.js?v=202609301200"></script>
+<script src="js/exercise-subtractfractions.js?v=202609301200"></script>
+<script src="js/exercise-mixednumbers.js?v=202609301200"></script>
+<script src="js/exercise-addfractionsadvanced.js?v=202609301200"></script>
+<script src="js/exercise-letters.js?v=202609301200"></script>
+<script src="js/exercise-abc.js?v=202609301200"></script>
+<script src="js/exercise-nikud.js?v=202609301200"></script>
+<script src="js/exercise-compare.js?v=202609301200"></script>
+<script src="js/exercise-vocabulary.js?v=202609301200"></script>
+<script src="js/exercise-grammar.js?v=202609301200"></script>
+<script src="js/exercise-decimals.js?v=202609301200"></script>
+<script src="js/terrain.js?v=202609301200"></script>
+<script src="js/match.js?v=202609301200"></script>
+<script src="js/net.js?v=202609301200"></script>
+<script src="js/combat.js?v=202609301200"></script>
+<script src="js/render.js?v=202609301200"></script>
+<script src="js/commands.js?v=202609301200"></script>
+<script src="js/sync.js?v=202609301200"></script>
+<script src="js/pvp-ui.js?v=202609301200"></script>
+<script src="js/main.js?v=202609301200"></script>
 
 </body>
 </html>

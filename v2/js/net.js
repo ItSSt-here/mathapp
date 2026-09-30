@@ -94,9 +94,11 @@ function newRoomId() {
 // Teacher: stores the match settings as a new room, returns its id. Also
 // draws which team's browser will host the battle (config.host, see
 // sync.js) -- at random, so neither color is always the one without lag.
-async function createRoom(config) {
+// `roomId` is only passed for a rematch (see rematchRoomId()); if that room
+// already exists -- the other student created it first -- this rejects
+// with PERMISSION_DENIED, which the caller treats as "already there".
+async function createRoom(config, roomId = newRoomId()) {
   const db = await connectFirebase();
-  const roomId = newRoomId();
   await db.ref(`rooms/${roomId}`).set({
     createdAt: firebase.database.ServerValue.TIMESTAMP,
     createdBy: firebase.auth().currentUser.uid,
@@ -212,6 +214,33 @@ async function joinRoom(roomId, team, onRoom) {
       .transaction(cur => (cur == null ? firebase.database.ServerValue.TIMESTAMP : undefined), null, false)
       .catch(err => console.error('setting the start moment failed', err))
   };
+}
+
+// ---------- Rematch ----------
+// The next round's room id is derived from this one, so both students'
+// browsers know it without having to tell each other: the teacher's
+// original 10-character id, plus a round number (…, "abcdefghij2",
+// "abcdefghij3"). Whoever asks for the rematch first creates that room with
+// the same settings; the rules' "only if it doesn't exist yet" makes sure
+// only one of them does.
+const ROOM_ID_LENGTH = 10;
+function rematchRoomId(roomId) {
+  const base = roomId.slice(0, ROOM_ID_LENGTH);
+  const round = Number(roomId.slice(ROOM_ID_LENGTH)) || 1;
+  return base + (round + 1);
+}
+
+// Calls onExists() once the given room exists (used to tell a student
+// that the opponent is already waiting in the rematch room).
+async function watchRoomCreated(roomId, onExists) {
+  const db = await connectFirebase();
+  const ref = db.ref(`rooms/${roomId}/createdAt`);
+  const handler = snap => {
+    if (!snap.exists()) return;
+    ref.off('value', handler);
+    onExists();
+  };
+  ref.on('value', handler);
 }
 
 function buildRoomLink(roomId, team) {
