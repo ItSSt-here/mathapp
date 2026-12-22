@@ -81,12 +81,12 @@ function showPicker() {
   $("picker").innerHTML = DRILLS.map((d) => {
     const saved = savedBattle(d);
     const left = saved ? HITS_TO_WIN - saved.hits : 0;
-    return `<button type="button" class="pick" data-id="${d.id}" style="--mc:${d.color}">
+    return `<div class="pick-slot"><button type="button" class="pick" data-id="${d.id}" style="--mc:${d.color}">
       ${d.svg("happy", false, 0)}
       <span class="monster-name">${d.name}</span>
       <span class="pick-topic">${d.topic}</span>
       <span class="pick-saved">${left ? `ממשיכים בקרב · ❤️ ${left}` : ""}</span>
-    </button>`;
+    </button>${left ? `<button type="button" class="switch-btn restart" data-id="${d.id}">להתחיל מחדש</button>` : ""}</div>`;
   }).join("");
 }
 
@@ -98,10 +98,11 @@ function pick(d) {
 
 // ---------- Surviving a reload ----------
 // Phones reload pages on their own (swipe down, coming back from another app,
-// tapping the link again), so the battle is saved after every step.
+// tapping the link again), so the battle is saved after every step. It is kept
+// until it is won or restarted.
 // Each monster has its own saved battle, so switching between them loses nothing.
 const ACTIVE_KEY = "monsters_active"; // the battle to reopen after a reload
-const BATTLE_MAX_AGE = 3 * 60 * 60 * 1000; // after a longer break, start fresh
+const REOPEN_WITHIN = 3 * 60 * 60 * 1000; // after a longer break, show the picker first
 
 // ex = the exercise on screen, or null when the next one should be drawn.
 function saveBattle(ex, hitsNow = hits, isReplacement = replaced) {
@@ -129,7 +130,7 @@ function clearBattle() {
 function savedBattle(d) {
   try {
     const saved = JSON.parse(localStorage.getItem(d.battleKey));
-    return saved?.record && Date.now() - saved.at < BATTLE_MAX_AGE ? saved : null;
+    return saved?.record ? saved : null;
   } catch {
     return null;
   }
@@ -138,6 +139,7 @@ function savedBattle(d) {
 function resumeBattle(d, saved) {
   setDrill(d);
   ({ hits, firstTry, record } = saved);
+  record.last = Date.now(); // the time away isn't practice
   grown = saved.grown ?? hits >= HITS_TO_ANGER;
   drawHearts();
   if (hits >= HITS_TO_WIN) win();
@@ -375,8 +377,11 @@ $("nextBtn").addEventListener("click", () => afterNext());
 $("againBtn").addEventListener("click", () => newBattle(drill));
 ["switchBtn", "otherBtn"].forEach((id) => $(id).addEventListener("click", showPicker));
 $("picker").addEventListener("click", (e) => {
-  const card = e.target.closest(".pick");
-  if (card) pick(DRILLS.find((d) => d.id === card.dataset.id));
+  const button = e.target.closest("button");
+  if (!button) return;
+  const d = DRILLS.find((x) => x.id === button.dataset.id);
+  if (!button.classList.contains("restart")) pick(d);
+  else if (confirm(`להתחיל מחדש את הקרב עם ${d.name}? כל הלבבות שלו יחזרו.`)) newBattle(d);
 });
 
 // After a reload, go straight back into the battle that was on screen.
@@ -384,6 +389,7 @@ $("picker").addEventListener("click", (e) => {
   let active = null;
   try { active = localStorage.getItem(ACTIVE_KEY); } catch { /* storage blocked */ }
   const d = DRILLS.find((x) => x.id === active);
-  if (d && savedBattle(d)) pick(d);
+  const saved = d && savedBattle(d);
+  if (saved && Date.now() - saved.at < REOPEN_WITHIN) pick(d);
   else showPicker();
 })();

@@ -5,6 +5,8 @@
 //   { id, game, start, last, activeMs, hits, total, solved, firstTry, misses: [...] }
 //   hits   = hearts the monster has lost; it can win some back
 //   solved = exercises solved (missing in the first records: use hits)
+//   days   = { midnight timestamp: { solved, ms } }, as a battle can take a few
+//            days (missing in the first records: all on the start day)
 // One miss: { ex: "6 1/2", given: ["3", "", ""], answer: { n, d }, reduce }
 //   given  = the three boxes: whole, numerator, denominator
 //   reduce = the value was right but the fraction wasn't reduced
@@ -30,7 +32,13 @@ function newPracticeRecord(game, total) {
 // Called after every answer, so a battle that is stopped halfway is kept too.
 function savePracticeRecord(record) {
   const now = Date.now();
-  record.activeMs += Math.min(now - record.last, LONGEST_COUNTED_PAUSE);
+  const ms = Math.min(now - record.last, LONGEST_COUNTED_PAUSE);
+  record.activeMs += ms;
+  record.days ??= {};
+  const day = (record.days[new Date(now).setHours(0, 0, 0, 0)] ??= { solved: 0, ms: 0 });
+  const counted = Object.values(record.days).reduce((sum, d) => sum + d.solved, 0);
+  day.solved += (record.solved ?? record.hits) - counted;
+  day.ms += ms;
   record.last = now;
   try {
     const log = loadPracticeLog().filter((r) => r.id !== record.id);

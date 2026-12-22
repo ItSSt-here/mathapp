@@ -52,6 +52,8 @@ h2 { margin: 0 0 6px; }
 #otherBtn { margin-top: 12px; }
 
 .picker { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.pick-slot { display: flex; flex-direction: column; gap: 8px; }
+.restart { align-self: center; }
 .pick {
   display: flex;
   flex-direction: column;
