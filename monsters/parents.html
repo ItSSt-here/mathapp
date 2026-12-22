@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>יומן תרגול להורים</title>
+<!-- Deliberately not linked from the games, like v1/stats.html. -->
+<link rel="stylesheet" href="monsters.css">
+<style>
+  .sub { text-align: center; color: var(--muted); margin: 0 0 14px; font-size: 0.95rem; }
+  .totals { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .totals .card { text-align: center; }
+  .big { font-size: 1.9rem; font-weight: 700; color: var(--accent); }
+  .head { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-weight: 700; }
+  .won { color: #2f7d4a; }
+  .stopped { color: #9a6418; }
+  .facts { color: var(--muted); }
+  .misses { margin: 10px 0 0; padding: 10px 0 0; border-top: 1px solid var(--border); list-style: none; }
+  .misses li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; padding: 5px 0; }
+  .misses .right { color: #2f7d4a; }
+  .misses .wrong { color: #b23b2e; }
+  #clearBtn { background: #b23b2e; font-size: 0.95rem; padding: 8px 18px; }
+</style>
+</head>
+<body>
+  <main class="container">
+    <h1>יומן תרגול להורים</h1>
+    <p class="sub">היומן שמור רק במכשיר ובדפדפן האלה.</p>
+    <div id="totals" class="totals"></div>
+    <div id="list"></div>
+    <button type="button" id="clearBtn" class="main-btn hidden">מחיקת היומן</button>
+  </main>
+  <script src="log.js"></script>
+  <script>
+    const frac = (n, d) => `<span class="frac"><span>${Number(n)}</span><span>${Number(d)}</span></span>`;
+    const math = (html) => `<span class="mathline">${html}</span>`;
+    const term = (s) => { const [n, d] = s.split("/"); return d ? frac(n, d) : `<span>${Number(n)}</span>`; };
+    const given = ([w, n, d]) => math((w ? `<span>${Number(w)}</span>` : "") + (n ? frac(n, d) : ""));
+    const answer = ({ n, d }) => {
+      if (d === 1) return math(`<span>${Number(n)}</span>`);
+      if (n < d) return math(frac(n, d));
+      return math(`${frac(n, d)}<span>=</span><span class="mixed"><span>${Math.floor(n / d)}</span>${frac(n % d, d)}</span>`);
+    };
+    const minutes = (ms) => (ms < 60000 ? "פחות מדקה" : ms < 90000 ? "דקה" : `${Math.round(ms / 60000)} דקות`);
+    const when = (t) => new Date(t).toLocaleString("he-IL", { weekday: "long", day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" });
+
+    function missHTML(m) {
+      const [p, q] = m.ex.split(" ");
+      return `<li>${math(`${term(p)}<span>÷</span>${term(q)}`)}
+        <span class="wrong">${m.reduce ? "לא צומצם:" : "נכתב:"} ${given(m.given)}</span>
+        <span class="right">התשובה: ${answer(m.answer)}</span></li>`;
+    }
+
+    function battleHTML(r) {
+      const won = r.hits >= r.total;
+      return `<section class="card">
+        <div class="head"><span>${when(r.start)}</span>
+          <span class="${won ? "won" : "stopped"}">${won ? "ניצחון!" : "הופסק באמצע"}</span></div>
+        <div class="facts">${r.game} · נפתרו ${r.hits} מתוך ${r.total} · ${r.firstTry} בניסיון הראשון · ${minutes(r.activeMs)}</div>
+        ${r.misses.length ? `<ul class="misses">${r.misses.map(missHTML).join("")}</ul>` : ""}
+      </section>`;
+    }
+
+    function totalHTML(title, records) {
+      const sum = (key) => records.reduce((s, r) => s + r[key], 0);
+      return `<section class="card"><div>${title}</div><div class="big">${sum("hits")}</div>
+        <div>תרגילים נפתרו</div><div class="facts">${records.length ? minutes(sum("activeMs")) : "אין תרגול"}</div></section>`;
+    }
+
+    function render() {
+      const log = loadPracticeLog().sort((a, b) => b.start - a.start);
+      const today = new Date().setHours(0, 0, 0, 0);
+      const weekAgo = new Date(today);
+      weekAgo.setDate(weekAgo.getDate() - 6);
+      document.getElementById("totals").innerHTML =
+        totalHTML("היום", log.filter((r) => r.start >= today)) +
+        totalHTML("7 הימים האחרונים", log.filter((r) => r.start >= weekAgo.getTime()));
+      document.getElementById("list").innerHTML = log.length
+        ? log.map(battleHTML).join("")
+        : `<section class="card center">עדיין אין כאן תרגול. אחרי התשובה הראשונה במשחק תופיע כאן רשומה.</section>`;
+      document.getElementById("clearBtn").classList.toggle("hidden", !log.length);
+    }
+
+    document.getElementById("clearBtn").addEventListener("click", () => {
+      if (!confirm("למחוק את כל היומן? אי אפשר לשחזר אותו.")) return;
+      localStorage.removeItem(PRACTICE_LOG_KEY);
+      render();
+    });
+
+    render();
+  </script>
+</body>
+</html>

@@ -37,15 +37,18 @@ const LAUGHS = [
   "חה חה, זה דגדג לי!",
   "אופס! עוד ניסיון?",
 ];
+const NOT_REDUCED = ["רגע רגע! שבר לא מצומצם לא פוגע בי!", "הכדור עוד לא מוכן! קודם מצמצמים!", "כמעט! אבל שכחתם לצמצם, הי הי!"];
 const OUCHES = ["אאוץ'!", "איי! מי זרק את זה?!", "אוף! זה כאב!", "היי! לא בפרצוף!", "אאו! איך ידעתם?!", "איי איי איי!"];
 
 // ---------- Exercises: one is drawn from each group, in this order ----------
+// The first group always gives a whole number, the others only now and then:
+// about 2 whole answers in a battle of 8.
 const LEVELS = [
   ["6 1/2", "10 1/4", "4 1/3", "8 1/2", "5 1/4", "3 1/5"],
-  ["2/3 2/3", "6/10 3/10", "4/5 2/5", "4/2 1/2", "8/9 2/9", "6/7 3/7"],
+  ["2/3 2/3", "6/10 3/10", "5/7 3/7", "4/9 5/9", "7/8 3/8", "3/5 4/5"],
   ["1/2 2/3", "2/3 3/4", "1/3 1/2", "3/5 2/3", "1/4 2/5", "2/5 3/4"],
-  ["6 2/3", "4 2/5", "9 3/4", "8 4/5", "10 5/6", "6 3/5"],
-  ["5/4 5/2", "3/8 3/4", "2/9 4/3", "7/6 7/3", "5/6 5/2", "3/10 6/5"],
+  ["6 2/3", "4 3/5", "7 2/3", "6 4/5", "2 3/4", "4 5/6"],
+  ["5/4 5/2", "3/8 3/4", "2/9 4/3", "4/9 5/3", "5/6 5/2", "3/10 6/5"],
   ["8/5 2/1", "6/7 3/1", "9/4 3/1", "4/5 2/1", "10/3 5/1", "2/1 1/2"],
   ["5/2 4/3", "7/6 5/4", "5/2 6/3", "7/3 3/2", "9/4 5/3", "8/3 3/5"],
   ["25/2 8/4", "1/10 100/10", "7/8 8/7", "15/4 10/8", "12/5 9/10", "21/4 7/6"],
@@ -156,7 +159,7 @@ const inputs = [$("whole"), $("num"), $("den")];
 const show = (id, on) => $(id).classList.toggle("hidden", !on);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
-let hits, firstTry, tries, current, locked, afterNext, replaced;
+let hits, firstTry, tries, current, locked, afterNext, replaced, record;
 
 const isAngry = () => hits >= HITS_TO_ANGER;
 const say = (text) => { $("bubble").textContent = text; };
@@ -183,6 +186,7 @@ function drawHearts() {
 function intro() {
   hits = 0;
   firstTry = 0;
+  record = null;
   document.documentElement.style.setProperty("--mc", MONSTER.color);
   $("monsterName").textContent = MONSTER.name;
   $("monster").classList.remove("hit", "laugh");
@@ -195,8 +199,10 @@ function intro() {
 }
 
 function nextExercise(isReplacement = false) {
-  const [p, q] = draw(LEVELS[hits]).split(" ").map(parse);
-  current = { p, q, answer: reduce(p.n * q.d, p.d * q.n) };
+  record ??= newPracticeRecord("חילוק שברים", HITS_TO_WIN);
+  const ex = draw(LEVELS[hits]);
+  const [p, q] = ex.split(" ").map(parse);
+  current = { ex, p, q, answer: reduce(p.n * q.d, p.d * q.n) };
   tries = 0;
   replaced = isReplacement;
   locked = false;
@@ -228,6 +234,21 @@ function readAnswer() {
   return { n: Number(w) * Number(d) + Number(n), d: Number(d) };
 }
 
+// What still has to be done to a correct value before it counts, or "".
+function unfinished() {
+  const [w, n, d] = inputs.map((i) => Number(i.value));
+  if (!inputs[1].value) return "";
+  if (d === 1 || n % d === 0) return "התשובה היא מספר שלם. כתבו אותה בלי שבר.";
+  if (gcd(n, d) > 1) return "עכשיו צמצמו את השבר עד הסוף.";
+  if (w > 0 && n > d) return "במספר מעורב המונה צריך להיות קטן מהמכנה.";
+  return "";
+}
+
+function logMiss(reduce) {
+  record.misses.push({ ex: current.ex, given: inputs.map((i) => i.value), answer: current.answer, reduce });
+  savePracticeRecord(record);
+}
+
 function solutionHTML() {
   const { p, q, answer } = current;
   return line(termHTML(p), op("÷"), termHTML(q), op("="),
@@ -239,7 +260,7 @@ function hintHTML(given) {
   if (tries >= 2) {
     return `רמז: הופכים את השבר השני וכופלים.<br>${line(termHTML(p), op("×"), fracHTML(q.d, q.n), op("="), op("?"))}`;
   }
-  if (p.isWhole) return `רמז: כמה פעמים ${line(termHTML(q))} נכנס בתוך ${p.n}?`;
+  if (p.isWhole && current.answer.d === 1) return `רמז: כמה פעמים ${line(termHTML(q))} נכנס בתוך ${p.n}?`;
   if (same(given, { n: p.n * q.n, d: p.d * q.d })) return "רמז: נראה שכפלתם בלי להפוך את השבר השני.";
   if (same(given, { n: q.n * p.d, d: q.d * p.n })) return "רמז: הופכים רק את השבר השני. הראשון נשאר כמו שהוא.";
   return "לא בדיוק. בדקו שוב ונסו עוד פעם!";
@@ -252,14 +273,16 @@ function offerNext(label, action) {
   $("nextBtn").focus({ preventScroll: true });
 }
 
-async function onCorrect(given) {
+async function onCorrect() {
   locked = true;
   inputs.forEach((i) => { i.disabled = true; });
   if (tries === 0 && !replaced) firstTry++;
+  record.hits = hits + 1;
+  record.firstTry = firstTry;
+  savePracticeRecord(record);
   show("checkBtn", false);
 
-  const canReduce = gcd(given.n, given.d) > 1 && inputs[2].value;
-  feedback(`<b>נכון!</b> ${line(valueHTML(current.answer))}${canReduce ? "<br>התשובה שלכם נכונה, ואפשר גם לצמצם אותה." : ""}`, true);
+  feedback(`<b>נכון!</b> ${line(valueHTML(current.answer))}`, true);
 
   animate($("ball"), "fly");
   await wait(580);
@@ -281,8 +304,20 @@ async function onCorrect(given) {
   offerNext("לתרגיל הבא", () => nextExercise());
 }
 
+// Right value, unfinished form: no hit yet, but it isn't counted as a failed try.
+function onUnfinished(todo) {
+  logMiss(true);
+  drawMonster("laugh");
+  animate($("monster"), "laugh");
+  say(draw(NOT_REDUCED));
+  feedback(`<b>החישוב נכון!</b> ${todo}`, false);
+  $("num").focus({ preventScroll: true });
+  $("num").select();
+}
+
 function onWrong(given) {
   tries++;
+  logMiss(false);
   drawMonster("laugh");
   animate($("monster"), "laugh");
   if (tries < 3) {
@@ -316,8 +351,10 @@ $("form").addEventListener("submit", (e) => {
   if (locked) return;
   const given = readAnswer();
   if (given.error) return feedback(given.error, false);
-  if (same(given, current.answer)) onCorrect(given);
-  else onWrong(given);
+  if (!same(given, current.answer)) return onWrong(given);
+  const todo = unfinished();
+  if (todo) onUnfinished(todo);
+  else onCorrect();
 });
 
 // Typing "7/8" or "1 7/8" spreads over the boxes. This reads the text rather than
