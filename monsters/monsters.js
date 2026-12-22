@@ -62,7 +62,7 @@ function setDrill(d) {
   $("shot").innerHTML = d.weaponHTML || "";
   $("checkBtn").textContent = d.throwLabel;
   $("bubble").classList.remove("tiny");
-  $("monster").classList.remove("hit", "laugh");
+  $("monster").classList.remove("hit", "laugh", ...MISSES.map((m) => `miss-${m}`));
   drawHearts();
   ["pickCard", "endCard"].forEach((id) => show(id, false));
   ["topRow", "scene"].forEach((id) => show(id, true));
@@ -191,7 +191,7 @@ function nextExercise(isReplacement = false, ex = draw(drill.levels[hits]), trie
   show("answer2", Boolean(current.pair));
   $("label1").textContent = current.pair ? "מספר אחד" : "? =";
   groups.flat().forEach((i) => { i.value = ""; i.disabled = false; });
-  $("monster").classList.remove("hit", "laugh");
+  $("monster").classList.remove("hit", "laugh", ...MISSES.map((m) => `miss-${m}`));
   drawMonster("happy");
   say(draw(looksAngry(hits) ? drill.lines.angryTaunts : drill.lines.taunts));
   show("playCard", true);
@@ -254,8 +254,29 @@ function offerNext(label, action) {
   $("nextBtn").focus({ preventScroll: true });
 }
 
+// A wrong answer is thrown too, but misses: over the monster's head, past its
+// side, or short of its feet. A line that tells how it missed picks the throw.
+const MISSES = ["over", "side", "short"];
+const MISS_IN_LINE = { over: /מעל הראש|בקסדה/, side: /הצידה/, short: /הרגליים/ };
+const missFor = (text) => MISSES.find((m) => MISS_IN_LINE[m].test(text)) || draw(MISSES);
+let throws = 0; // a new throw stops the timers of the one before
+
+function throwShot(how) {
+  const names = ["fly", ...MISSES.map((m) => `miss-${m}`)];
+  $("shot").classList.remove(...names);
+  $("monster").classList.remove("laugh", "hit", ...names);
+  animate($("shot"), how);
+  if (how !== "fly") $("monster").classList.add(how); // it ducks or steps aside
+  // On a phone the open keyboard would hide the throw.
+  if (matchMedia("(pointer: coarse)").matches) {
+    document.activeElement?.blur();
+    $("scene").scrollIntoView({ block: "nearest" });
+  }
+}
+
 async function onCorrect(given) {
   const mine = session;
+  throws++;
   locked = true;
   usedInputs().forEach((i) => { i.disabled = true; });
   if (tries === 0 && !replaced) firstTry++;
@@ -270,7 +291,7 @@ async function onCorrect(given) {
     ? line(mixedHTML(reduce(given.big.n, given.big.d)), op("÷"), mixedHTML(reduce(given.small.n, given.small.d)), op("="), mixedHTML(current.answer))
     : line(valueHTML(current.answer))}`, true);
 
-  animate($("shot"), "fly");
+  throwShot("fly");
   await wait(580);
   if (mine !== session) return; // switched to another monster meanwhile
   $("shot").classList.remove("fly");
@@ -296,6 +317,7 @@ async function onCorrect(given) {
 
 // Right value, unfinished form: no hit yet, but it isn't counted as a failed try.
 function onUnfinished(todo, group) {
+  throws++;
   logMiss(true);
   drawMonster("laugh");
   animate($("monster"), "laugh");
@@ -305,7 +327,9 @@ function onUnfinished(todo, group) {
   group[1].select();
 }
 
-function onWrong(given) {
+async function onWrong(given) {
+  const mine = session;
+  const thisThrow = ++throws;
   tries++;
   logMiss(false);
   const healed = tries >= 3 && hits > 0;
@@ -316,27 +340,34 @@ function onWrong(given) {
       hits--;
       record.hits = hits;
       savePracticeRecord(record);
-      drawHearts();
-      $("hearts").children[hitsToWin() - hits - 1].classList.add("back");
-      $("scene").scrollIntoView({ block: "nearest" }); // on a phone the hearts may be off screen
     }
     saveBattle(null, hits, true);
   }
-  drawMonster("laugh");
-  animate($("monster"), "laugh");
-  if (tries < 3) {
-    say(draw(drill.lines.laughs));
+  const text = tries < 3 ? draw(drill.lines.laughs) : healed ? draw(drill.lines.heals) : drill.lines.dodge;
+  const last = tries >= 3;
+  if (last) {
+    locked = true;
+    usedInputs().forEach((i) => { i.disabled = true; });
+    show("checkBtn", false);
+    feedback(`ככה פותרים:<br>${drill.solutionHTML(current)}`, false);
+  } else {
     feedback(drill.hintHTML(current, given, tries), false);
     $("whole").focus({ preventScroll: true });
     if (!current.pair) usedInputs().forEach((i) => { i.value = ""; }); // a pair is easier to fix than to retype
-    return;
   }
-  locked = true;
-  usedInputs().forEach((i) => { i.disabled = true; });
-  show("checkBtn", false);
-  say(healed ? draw(drill.lines.heals) : drill.lines.dodge);
-  feedback(`ככה פותרים:<br>${drill.solutionHTML(current)}`, false);
-  offerNext("לתרגיל אחר", () => nextExercise(true));
+
+  throwShot(`miss-${missFor(text)}`);
+  await wait(600);
+  if (mine !== session || thisThrow !== throws) return;
+  if (healed) {
+    drawHearts();
+    $("hearts").children[hitsToWin() - hits - 1].classList.add("back");
+    $("scene").scrollIntoView({ block: "nearest" }); // on a phone the hearts may be off screen
+  }
+  drawMonster("laugh");
+  animate($("monster"), "laugh");
+  say(text);
+  if (last) offerNext("לתרגיל אחר", () => nextExercise(true));
 }
 
 function win() {

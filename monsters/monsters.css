@@ -136,6 +136,9 @@ h2 { margin: 0 0 6px; }
 }
 
 .shot {
+  --x0: 330px; --y0: 190px; /* thrown from */
+  --gx: 145px; --gy: 112px; /* the ground at the monster's feet */
+  --over: -112px;
   position: absolute;
   left: 95px;
   top: 100px;
@@ -150,7 +153,7 @@ h2 { margin: 0 0 6px; }
   background: radial-gradient(circle at 32% 30%, #fff 0 12%, #ff8a5c 30%, #d6331f 100%);
   border: 1.5px solid #8f1f12;
 }
-.shot.dart { left: 125px; top: 140px; width: 76px; height: 29px; }
+.shot.dart { --x0: 400px; --y0: 40px; --gx: 115px; --gy: 72px; --over: -146px; left: 125px; top: 140px; width: 76px; height: 29px; }
 .shot.dart.fly { animation: dart 0.6s ease-in; }
 
 [data-drill="times"] .monster.angry { bottom: 0; } /* a giant needs the height */
@@ -193,7 +196,46 @@ h2 { margin: 0 0 6px; }
 }
 .monster.hit svg { animation: hit 0.55s ease; }
 [data-drill="times"] .monster.hit svg { animation: deflate 0.9s ease; }
-.monster.laugh svg { animation: laugh 0.4s ease 3; }
+
+/* Missed throws: small and short, so that hitting stays the fun part. */
+.shot.miss-over { animation: miss-over 0.65s linear; }
+.shot.miss-side { animation: miss-side 0.75s ease-out; }
+.shot.miss-short { animation: miss-short 1.3s linear; }
+.shot.dart.miss-short { animation-name: miss-stick; animation-duration: 1.7s; }
+@keyframes miss-over {
+  0% { opacity: 1; transform: translate(var(--x0), var(--y0)) scale(1.5); }
+  65% { opacity: 1; transform: translate(0, var(--over)); }
+  100% { opacity: 1; transform: translate(-220px, var(--over)) rotate(-8deg); }
+}
+@keyframes miss-side {
+  0% { opacity: 1; transform: translate(var(--x0), var(--y0)) scale(1.5); }
+  80% { opacity: 1; }
+  100% { opacity: 0; transform: translate(calc(var(--gx) + 5px), -25px) scale(0.3); } /* into the distance */
+}
+@keyframes miss-short {
+  0% { opacity: 1; transform: translate(var(--x0), var(--y0)) scale(1.5); }
+  20% { opacity: 1; transform: translate(calc(var(--gx) + 50px), 0); }
+  38% { opacity: 1; transform: translate(var(--gx), var(--gy)); }
+  52% { opacity: 1; transform: translate(calc(var(--gx) + 25px), calc(var(--gy) - 32px)) rotate(90deg); }
+  66% { opacity: 1; transform: translate(calc(var(--gx) + 50px), var(--gy)) rotate(180deg); }
+  85% { opacity: 1; }
+  100% { opacity: 0; transform: translate(calc(var(--gx) + 120px), var(--gy)) rotate(400deg); }
+}
+@keyframes miss-stick {
+  0% { opacity: 1; transform: translate(var(--x0), var(--y0)) scale(1.4); }
+  30% { opacity: 1; transform: translate(var(--gx), var(--gy)) rotate(-40deg); }
+  36% { transform: translate(var(--gx), var(--gy)) rotate(-32deg); }
+  42% { transform: translate(var(--gx), var(--gy)) rotate(-45deg); }
+  48%, 85% { opacity: 1; transform: translate(var(--gx), var(--gy)) rotate(-40deg); }
+  100% { opacity: 0; transform: translate(var(--gx), var(--gy)) rotate(-40deg); }
+}
+.monster.miss-over svg { animation: duck 0.6s ease; transform-origin: 50% 94%; }
+.monster.miss-side svg { animation: step 0.6s ease; }
+.monster.miss-short svg { animation: hop 0.6s ease; }
+.monster.laugh svg { animation: laugh 0.4s ease 3; } /* after the dodges, to replace them */
+@keyframes duck { 0%, 100% { transform: none; } 40%, 70% { transform: scale(1.08, 0.72); } }
+@keyframes step { 0%, 100% { transform: none; } 40%, 70% { transform: translateX(-14px) rotate(-8deg); } }
+@keyframes hop { 0%, 25%, 100% { transform: none; } 55% { transform: translateY(-22px); } }
 
 /* monster parts */
 .m-dark { fill: color-mix(in srgb, var(--mc) 65%, black); }
@@ -302,8 +344,8 @@ h2 { margin: 0 0 6px; }
   .monster { width: 165px; height: 172px; }
   .bubble { left: 0; top: 6px; font-size: 1rem; }
   .bubble::before { left: 75px; top: auto; bottom: -9px; transform: rotate(-45deg); }
-  .shot { left: 65px; top: 170px; width: 30px; height: 30px; }
-  .shot.dart { left: 85px; top: 190px; width: 60px; height: 23px; }
+  .shot { --x0: 200px; --y0: 110px; --gx: 105px; --gy: 70px; --over: -98px; left: 65px; top: 170px; width: 30px; height: 30px; }
+  .shot.dart { --x0: 260px; --y0: 30px; --gx: 85px; --gy: 48px; --over: -108px; left: 85px; top: 190px; width: 60px; height: 23px; }
   .puff { left: 115px; top: 165px; font-size: 2.1rem; }
   .answers { gap: 14px; }
   .exercise { font-size: 1.6rem; gap: 10px; }
