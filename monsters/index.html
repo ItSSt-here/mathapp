@@ -3,45 +3,61 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>קרב מפלצות: חילוק שברים</title>
-<link rel="stylesheet" href="monsters.css">
+<title>קרב מפלצות</title>
+<link rel="stylesheet" href="monsters.css?v=2">
 </head>
 <body>
   <main class="container">
-    <h1>קרב מפלצות: חילוק שברים</h1>
+    <div id="topRow" class="top-row hidden">
+      <button type="button" id="switchBtn" class="switch-btn">🔄 החלפת מפלצת</button>
+    </div>
+    <h1 id="title">עם מי נלחמים היום?</h1>
 
-    <section id="scene" class="card scene">
+    <section id="pickCard" class="hidden">
+      <div id="picker" class="picker"></div>
+      <p class="tip">פותרים תרגיל נכון — פוגעים במפלצת. 8 פגיעות והיא מובסת!</p>
+    </section>
+
+    <section id="scene" class="card scene hidden">
       <div class="hud">
         <span id="monsterName" class="monster-name"></span>
         <span id="hearts" class="hearts" role="img"></span>
       </div>
       <div class="stage">
         <div id="bubble" class="bubble" aria-live="polite"></div>
-        <div id="monster" class="monster"></div>
-        <div id="ball" class="ball" aria-hidden="true"></div>
+        <div id="monster" class="monster"><div id="monsterArt" class="monster-art"></div></div>
+        <div id="puff" class="puff" aria-hidden="true">💨</div>
+        <div id="shot" class="shot" aria-hidden="true"></div>
       </div>
-    </section>
-
-    <section id="startCard" class="card center">
-      <p>פותרים תרגיל נכון — זורקים כדור על המפלצת.<br>8 פגיעות והיא מובסת!</p>
-      <button type="button" id="startBtn" class="main-btn">מתחילים!</button>
     </section>
 
     <section id="playCard" class="card hidden">
       <form id="form" autocomplete="off" novalidate>
-        <div class="exercise">
+        <div id="exercise" class="exercise">
           <div id="problem" class="problem"></div>
-          <div class="answer">
-            <input id="whole" class="num-input" inputmode="numeric" maxlength="9" aria-label="מספר שלם">
-            <span class="frac-input">
-              <input id="num" class="num-input" inputmode="numeric" maxlength="9" aria-label="מונה">
-              <span class="bar"></span>
-              <input id="den" class="num-input" inputmode="numeric" maxlength="4" aria-label="מכנה">
-            </span>
+          <div class="answers">
+            <div class="answer">
+              <span id="label1" class="answer-label"></span>
+              <input id="whole" class="num-input" inputmode="numeric" maxlength="9" aria-label="מספר שלם">
+              <span class="frac-input">
+                <input id="num" class="num-input" inputmode="numeric" maxlength="9" aria-label="מונה">
+                <span class="bar"></span>
+                <input id="den" class="num-input" inputmode="numeric" maxlength="4" aria-label="מכנה">
+              </span>
+            </div>
+            <div id="answer2" class="answer">
+              <span id="label2" class="answer-label">מספר שני</span>
+              <input id="whole2" class="num-input" inputmode="numeric" maxlength="9" aria-label="מספר שלם">
+              <span class="frac-input">
+                <input id="num2" class="num-input" inputmode="numeric" maxlength="9" aria-label="מונה">
+                <span class="bar"></span>
+                <input id="den2" class="num-input" inputmode="numeric" maxlength="4" aria-label="מכנה">
+              </span>
+            </div>
           </div>
         </div>
         <p class="tip">אפשר לענות במספר שלם, בשבר או במספר מעורב. שבר חייב להיות מצומצם! משבצת שלא צריך — משאירים ריקה.</p>
-        <button type="submit" id="checkBtn" class="main-btn">זורקים כדור!</button>
+        <button type="submit" id="checkBtn" class="main-btn"></button>
       </form>
       <div id="feedback" class="feedback hidden" aria-live="polite"></div>
       <button type="button" id="nextBtn" class="main-btn hidden"></button>
@@ -51,9 +67,14 @@
       <h2>ניצחתם! 🏆</h2>
       <p id="endText"></p>
       <button type="button" id="againBtn" class="main-btn">עוד קרב!</button>
+      <button type="button" id="otherBtn" class="switch-btn">🔄 מפלצת אחרת</button>
     </section>
   </main>
-  <script src="log.js"></script>
-  <script src="monsters.js"></script>
+  <script src="log.js?v=2"></script>
+  <script src="common.js?v=2"></script>
+  <script src="art.js?v=2"></script>
+  <script src="drill-division.js?v=2"></script>
+  <script src="drill-times.js?v=2"></script>
+  <script src="monsters.js?v=2"></script>
 </body>
 </html>
