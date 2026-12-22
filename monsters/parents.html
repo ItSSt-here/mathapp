@@ -52,20 +52,22 @@
         <span class="right">התשובה: ${answer(m.answer)}</span></li>`;
     }
 
+    const solved = (r) => r.solved ?? r.hits;
+
     function battleHTML(r) {
       const won = r.hits >= r.total;
       return `<section class="card">
         <div class="head"><span>${when(r.start)}</span>
           <span class="${won ? "won" : "stopped"}">${won ? "ניצחון!" : "הופסק באמצע"}</span></div>
-        <div class="facts">${r.game} · נפתרו ${r.hits} מתוך ${r.total} · ${r.firstTry} בניסיון הראשון · ${minutes(r.activeMs)}</div>
+        <div class="facts">${r.game} · נפתרו ${solved(r)} תרגילים · ${r.firstTry} בניסיון הראשון${won ? "" : ` · נשארו למפלצת ${r.total - r.hits} לבבות`} · ${minutes(r.activeMs)}</div>
         ${r.misses.length ? `<ul class="misses">${r.misses.map(missHTML).join("")}</ul>` : ""}
       </section>`;
     }
 
     function totalHTML(title, records) {
-      const sum = (key) => records.reduce((s, r) => s + r[key], 0);
-      return `<section class="card"><div>${title}</div><div class="big">${sum("hits")}</div>
-        <div>תרגילים נפתרו</div><div class="facts">${records.length ? minutes(sum("activeMs")) : "אין תרגול"}</div></section>`;
+      const time = records.reduce((s, r) => s + r.activeMs, 0);
+      return `<section class="card"><div>${title}</div><div class="big">${records.reduce((s, r) => s + solved(r), 0)}</div>
+        <div>תרגילים נפתרו</div><div class="facts">${records.length ? minutes(time) : "אין תרגול"}</div></section>`;
     }
 
     function render() {

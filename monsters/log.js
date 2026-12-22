@@ -2,7 +2,9 @@
 // It lives only in this browser (localStorage); nothing is sent anywhere.
 //
 // One record per battle:
-//   { id, game, start, last, activeMs, hits, total, firstTry, misses: [...] }
+//   { id, game, start, last, activeMs, hits, total, solved, firstTry, misses: [...] }
+//   hits   = hearts the monster has lost; it can win some back
+//   solved = exercises solved (missing in the first records: use hits)
 // One miss: { ex: "6 1/2", given: ["3", "", ""], answer: { n, d }, reduce }
 //   given  = the three boxes: whole, numerator, denominator
 //   reduce = the value was right but the fraction wasn't reduced
@@ -22,7 +24,7 @@ function loadPracticeLog() {
 
 function newPracticeRecord(game, total) {
   const now = Date.now();
-  return { id: `${now}-${Math.random().toString(36).slice(2, 7)}`, game, start: now, last: now, activeMs: 0, hits: 0, total, firstTry: 0, misses: [] };
+  return { id: `${now}-${Math.random().toString(36).slice(2, 7)}`, game, start: now, last: now, activeMs: 0, hits: 0, total, solved: 0, firstTry: 0, misses: [] };
 }
 
 // Called after every answer, so a battle that is stopped halfway is kept too.

@@ -1,5 +1,6 @@
 // Monster battle: 8 fraction-division exercises against one monster.
 // Correct answer = a ball hits it. After 4 hits it grows wings, after 8 it loses.
+// Three wrong tries at one exercise = it wins back a heart, if it lost any.
 // A plain script (no modules, no libraries), so index.html also opens by double-click.
 
 const HITS_TO_ANGER = 4;
@@ -38,6 +39,12 @@ const LAUGHS = [
   "אופס! עוד ניסיון?",
 ];
 const NOT_REDUCED = ["רגע רגע! שבר לא מצומצם לא פוגע בי!", "הכדור עוד לא מוכן! קודם מצמצמים!", "כמעט! אבל שכחתם לצמצם, הי הי!"];
+// Said when three misses give it a heart back.
+const HEALS = [
+  "יש! קיבלתי לב בחזרה! ❤️ תראו איך הוא זוהר!",
+  "אהההה, לב חדש! ❤️ אני מרגיש נהדר!",
+  "חה חה! הלב שלי חזר אליי! ❤️ עכשיו תרגיל אחר.",
+];
 const OUCHES = ["אאוץ'!", "איי! מי זרק את זה?!", "אוף! זה כאב!", "היי! לא בפרצוף!", "אאו! איך ידעתם?!", "איי איי איי!"];
 
 // ---------- Exercises: one is drawn from each group, in this order ----------
@@ -310,6 +317,7 @@ async function onCorrect() {
   locked = true;
   inputs.forEach((i) => { i.disabled = true; });
   if (tries === 0 && !replaced) firstTry++;
+  record.solved = (record.solved ?? hits) + 1; // hits can go back down, this can't
   record.hits = hits + 1;
   record.firstTry = firstTry;
   savePracticeRecord(record);
@@ -352,8 +360,20 @@ function onUnfinished(todo) {
 function onWrong(given) {
   tries++;
   logMiss(false);
-  if (tries < 3) saveBattle(current.ex);
-  else saveBattle(null, hits, true);
+  const healed = tries >= 3 && hits > 0;
+  if (tries < 3) {
+    saveBattle(current.ex);
+  } else {
+    if (healed) {
+      hits--;
+      record.hits = hits;
+      savePracticeRecord(record);
+      drawHearts();
+      $("hearts").children[HITS_TO_WIN - hits - 1].classList.add("back");
+      $("scene").scrollIntoView({ block: "nearest" }); // on a phone the hearts may be off screen
+    }
+    saveBattle(null, hits, true);
+  }
   drawMonster("laugh");
   animate($("monster"), "laugh");
   if (tries < 3) {
@@ -366,7 +386,7 @@ function onWrong(given) {
   locked = true;
   inputs.forEach((i) => { i.disabled = true; });
   show("checkBtn", false);
-  say("חה חה, הפעם התחמקתי! בואו ננסה תרגיל אחר.");
+  say(healed ? draw(HEALS) : "חה חה, הפעם התחמקתי! בואו ננסה תרגיל אחר.");
   feedback(`ככה פותרים:<br>${solutionHTML()}`, false);
   offerNext("לתרגיל אחר", () => nextExercise(true));
 }
@@ -375,9 +395,10 @@ function win() {
   clearBattle();
   drawMonster("beaten");
   say("די, די, אני נכנע! אתם אלופי השברים!");
-  $("endText").textContent = firstTry === HITS_TO_WIN
+  const solved = record.solved ?? HITS_TO_WIN;
+  $("endText").textContent = firstTry === solved
     ? `${MONSTER.name} מובס, וכל 8 התרגילים נפתרו בניסיון הראשון. מושלם!`
-    : `${MONSTER.name} מובס! ${firstTry} מתוך 8 תרגילים נפתרו בניסיון הראשון.`;
+    : `${MONSTER.name} מובס! ${firstTry} מתוך ${solved} תרגילים נפתרו בניסיון הראשון.`;
   show("playCard", false);
   show("endCard", true);
   $("againBtn").focus({ preventScroll: true });

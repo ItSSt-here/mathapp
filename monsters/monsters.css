@@ -45,7 +45,15 @@ h2 { margin: 0 0 6px; }
 .hud { display: flex; justify-content: space-between; align-items: center; }
 .monster-name { font-weight: 700; font-size: 1.15rem; color: color-mix(in srgb, var(--mc) 50%, black); }
 .hearts { font-size: 1.15rem; letter-spacing: 1px; white-space: nowrap; }
+.hearts span { display: inline-block; }
 .hearts .lost { opacity: 0.22; filter: grayscale(1); }
+.hearts .back { position: relative; z-index: 1; animation: back 3s ease; }
+@keyframes back {
+  0% { transform: scale(0); opacity: 0; }
+  15%, 45%, 75% { transform: scale(2.3); opacity: 1; filter: drop-shadow(0 0 5px #ffd21f) drop-shadow(0 0 10px #ff9d00) brightness(1.25); }
+  30%, 60% { transform: scale(1.7); filter: drop-shadow(0 0 3px #ffd21f) drop-shadow(0 0 5px #ff9d00) brightness(1.1); }
+  100% { transform: none; filter: none; }
+}
 
 .stage { position: relative; height: 250px; direction: ltr; }
 
@@ -219,5 +227,5 @@ h2 { margin: 0 0 6px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .monster, .monster svg, .ball { animation: none !important; transition: none !important; }
+  .monster, .monster svg, .ball, .hearts .back { animation: none !important; transition: none !important; }
 }
