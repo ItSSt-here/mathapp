@@ -50,5 +50,7 @@ function timesSentence({ big, factor, small }) {
   return `${part(big)} גדול פי ${part(factor)} מ־${part(small)}`;
 }
 
-// Every monster file adds itself here.
+// Every monster file adds itself here. Monsters with the same "family" share one
+// card on the first screen, with the last of them as its picture.
 const DRILLS = [];
+const FAMILIES = {};

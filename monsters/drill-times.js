@@ -1,8 +1,17 @@
-// ענקון: "how many times bigger". A balloon hit by darts: he shrinks with every
-// hit, pumps himself into a spiky giant after 4, and ends up flat.
+// The balloon gang: "how many times bigger". Hit by darts: they shrink with
+// every hit, pump themselves into spiky giants halfway, and end up flat.
+// Three small ones practise one skill each; ענקון, the boss, mixes them all.
 
-function balloonSVG(name, mood, angry, hits) {
-  const crown = (at) => `<path class="m-horn" transform="${at}" d="M-40 0L-50 -48L-22 -26L0 -58L22 -26L50 -48L40 0Q0 -12 -40 0Z"/>`;
+const HATS = {
+  crown: '<path class="m-horn" d="M-40 0L-50 -48L-22 -26L0 -58L22 -26L50 -48L40 0Q0 -12 -40 0Z"/>',
+  // Too big for him: it comes down almost to his eyes.
+  helmet: '<path d="M-66 16Q-70 -56 0 -58Q70 -56 66 16Q0 -4 -66 16Z" fill="#7d8f4e" stroke="#46522a" stroke-width="4"/><path d="M-76 20Q0 -10 76 20" fill="none" stroke="#46522a" stroke-width="9" stroke-linecap="round"/><path d="M-34 -34q10 -12 24 -12" fill="none" stroke="#b7c68a" stroke-width="6" stroke-linecap="round"/>',
+  guard: '<path d="M-40 4Q-46 -78 0 -80Q46 -78 40 4Q0 -10 -40 4Z" fill="#2b2f3a" stroke="#11131a" stroke-width="3"/><path d="M-40 -4Q0 -18 40 -4" fill="none" stroke="#ffc83d" stroke-width="6"/>',
+  officer: '<path d="M-44 -14Q-72 -52 -46 -56Q0 -72 46 -56Q72 -52 44 -14Z" fill="#3b4a86" stroke="#1f2850" stroke-width="3"/><path d="M-44 -16Q0 -28 44 -16V2Q0 -10 -44 2Z" fill="#1f2850"/><path d="M-46 2Q0 -10 46 2Q30 16 0 14Q-30 16 -46 2Z" fill="#11162e"/><path d="M0 -60l5 11 12 1 -9 8 3 12 -11 -6 -11 6 3 -12 -9 -8 12 -1Z" fill="#ffd21f" stroke="#a87a00" stroke-width="1.5"/>',
+};
+
+function balloonSVG({ name, eyeCount, hat }, mood, angry, hits) {
+  const crown = (at) => `<g transform="${at}">${HATS[hat]}</g>`;
 
   if (mood === "beaten") {
     const x = (cx) => `<circle cx="${cx}" cy="-22" r="17" fill="#fff" stroke="#000" stroke-width="2"/>
@@ -19,7 +28,7 @@ function balloonSVG(name, mood, angry, hits) {
     </svg>`;
   }
 
-  const { eyes, mouth } = faceSVG(2, mood);
+  const { eyes, mouth } = faceSVG(eyeCount, mood);
   const spike = (deg) => {
     const point = (r, a) => {
       const t = (a * Math.PI) / 180;
@@ -46,13 +55,22 @@ function balloonSVG(name, mood, angry, hits) {
   </svg>`;
 }
 
-DRILLS.push({
-  id: "times",
+FAMILIES.times = {
+  name: "חבורת ענקון",
   topic: "פי כמה",
+  title: "חבורת ענקון: פי כמה",
+  tip: "כדאי להתחיל בטירון ולעלות בדרגות. ובסוף... הבוס!",
+};
+
+const BOSS = {
+  id: "times",
+  family: "times",
+  topic: "הכול מעורבב!",
+  logTopic: "פי כמה: הכול מעורבב",
   battleKey: "monsters_battle_times",
-  name: "ענקון",
+  name: "ענקון הבוס",
   color: "#ee6fae",
-  svg: (mood, angry, hits) => balloonSVG("ענקון", mood, angry, hits),
+  svg: (mood, angry, hits) => balloonSVG({ name: "ענקון", eyeCount: 2, hat: "crown" }, mood, angry, hits),
   // Fewer hearts = less air. Once he has pumped himself up he stays a spiky
   // giant, so that winning a heart back never makes him smaller.
   size: (hits, angry) => (angry
@@ -168,7 +186,87 @@ DRILLS.push({
     if (same(given, times(big, factor))) return "רמז: מחפשים את המספר הקטן. התשובה צריכה לצאת קטנה יותר.";
     return "רמז: מחפשים את המספר הקטן. כופלים או מחלקים?";
   },
+};
+
+// A small member: everything like the boss, with four hearts and one skill.
+const small = ({ look, lines, ...own }) => ({
+  ...BOSS,
+  ...own,
+  name: look.name,
+  svg: (mood, angry, hits) => balloonSVG(look, mood, angry, hits),
+  size: (hits, angry) => 0.88 * BOSS.size(hits, angry),
+  lines: { ...BOSS.lines, ...lines },
 });
+
+DRILLS.push(
+  small({
+    id: "times-big",
+    battleKey: "monsters_battle_times_big",
+    look: { name: "ענקון טירון", eyeCount: 1, hat: "helmet" },
+    color: "#f59a3c",
+    topic: "מוצאים את הגדול",
+    logTopic: "פי כמה: המספר הגדול",
+    levels: [
+      ["? 3/2 6", "? 5/2 2", "? 4/3 9", "? 7/2 2", "? 9/4 4", "? 5/3 6"],
+      ["? 5/4 6", "? 3/2 5", "? 4/3 4", "? 7/4 2", "? 5/3 2", "? 7/3 2"],
+      ["? 3/2 2/5", "? 5/2 1/4", "? 7/4 1/2", "? 4/3 2/3", "? 9/4 2/9", "? 5/3 1/4"],
+      ["? 5/4 8/5", "? 3/2 5/4", "? 8/3 5/4", "? 5/2 3/5", "? 7/3 6/5", "? 9/5 5/3"],
+    ],
+    lines: {
+      intro: "אני ענקון טירון! זה היום הראשון שלי! תהיו עדינים!",
+      taunts: ["הקסדה קצת גדולה עליי, אבל התרגיל גדול עליכם!", "אמרו לי לשמור על המספר הגדול. לא אמרו לי למה.", "רגע, איפה הרגליים שלי? אה, הנה הן.", "המפקד אמר שאף אחד לא פותר את זה!"],
+      angryTaunts: ["קיבלתי קוצים! זה חלק מהמדים?", "עכשיו אני כבר לא טירון! כמעט.", "אני אמיץ! אני אמיץ! ...איפה המפקד?"],
+      laughs: ["חה חה! אפילו טירון כמוני ראה שזה לא נכון!", "החץ פגע בקסדה! לא נחשב!", "הי הי! היום הראשון שלי, וכבר ניצחתי?"],
+      grow: "למדתי את זה באימון! פומפ פומפ פומפ!",
+      surrender: "פפפף... אני רוצה הביתה...",
+    },
+  }),
+  small({
+    id: "times-small",
+    battleKey: "monsters_battle_times_small",
+    look: { name: "ענקון שומר", eyeCount: 2, hat: "guard" },
+    color: "#5aa9ee",
+    topic: "מוצאים את הקטן",
+    logTopic: "פי כמה: המספר הקטן",
+    levels: [
+      ["9 3/2 ?", "10 5/2 ?", "15 5/4 ?", "12 4/3 ?", "14 7/3 ?", "10 5/3 ?"],
+      ["4 3/2 ?", "3 5/2 ?", "2 5/4 ?", "5 4/3 ?", "6 9/4 ?", "7 5/3 ?"],
+      ["1 5/3 ?", "1 7/4 ?", "2 5/2 ?", "1/2 5/4 ?", "3/4 3/2 ?", "2/3 8/3 ?"],
+      ["5/2 5/4 ?", "5/2 3/2 ?", "7/4 7/3 ?", "10/3 5/2 ?", "9/5 3/2 ?", "8/3 5/3 ?"],
+    ],
+    lines: {
+      intro: "עצור! מי שם? אני ענקון שומר! בלי תשובה נכונה לא עוברים!",
+      taunts: ["אף מספר לא עובר פה בלי אישור!", "אני עומד פה כל הלילה, ואף אחד עוד לא פתר את זה!", "המספר הקטן חבוי טוב. אני שומר עליו!", "סיסמה, בבקשה! רמז: היא מספר."],
+      angryTaunts: ["אזעקה! אזעקה! הוצאתי קוצים!", "עכשיו השער סגור, וגם אני עצבני!", "אף אחד לא עובר! גם לא החץ הזה!"],
+      laughs: ["סיסמה שגויה! חה חה!", "עצור! התשובה הזאת לא ברשימה שלי!", "הי הי, השומר ער, והחץ פספס!"],
+      grow: "קורא לתגבורת! פומפ פומפ! התגבורת זה אני!",
+      surrender: "פפפף... טוב, אתם יכולים לעבור...",
+    },
+  }),
+  small({
+    id: "times-ratio",
+    battleKey: "monsters_battle_times_ratio",
+    look: { name: "ענקון מפקד", eyeCount: 3, hat: "officer" },
+    color: "#a97be8",
+    topic: "מוצאים פי כמה",
+    logTopic: "פי כמה: מוצאים פי כמה",
+    levels: [
+      ["6 ? 4", "7 ? 3", "9 ? 2", "5 ? 4", "8 ? 5", "10 ? 4"],
+      ["1 ? 2/3", "2 ? 3/4", "3 ? 3/4", "1 ? 3/5", "2 ? 4/5", "3 ? 2/3"],
+      ["3/4 ? 2/3", "2/3 ? 1/4", "3/5 ? 1/2", "5/6 ? 2/3", "7/8 ? 1/4", "4/5 ? 1/3"],
+      ["3/2 ? 3/5", "7/4 ? 2/3", "5/2 ? 5/3", "4/3 ? 5/6", "9/4 ? 3/4", "10/3 ? 5/4"],
+    ],
+    lines: {
+      intro: "הקשב! אני ענקון מפקד! זאת פקודה: לטעות!",
+      taunts: ["שלוש עיניים, ואני רואה בכולן שאתם מתבלבלים!", "פי כמה? זאת שאלה, וזאת גם פקודה!", "יש לי כוכב על הכובע. לכם יש כוכב?", "החיילים שלי כבר ברחו מהתרגיל הזה!"],
+      angryTaunts: ["כל הקוצים, הקשב!", "אני מפקד על עצמי לא להפסיד!", "אתם לא מצייתים! למה אתם לא טועים?!"],
+      laughs: ["חה! פקודה בוצעה: טעיתם!", "ככה זה כשמצייתים למפקד!", "עשרים שכיבות סמיכה! ...סתם, נסו שוב."],
+      grow: "פקודת התנפחות! פומפ! פומפ! פומפ!",
+      surrender: "פפפף... מפקד... מבקש... הפסקה...",
+    },
+  }),
+  BOSS,
+);
 
 // ---------- Helpers ----------
 const times = (a, b) => reduce(a.n * b.n, a.d * b.d);

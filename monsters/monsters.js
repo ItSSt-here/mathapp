@@ -1,10 +1,11 @@
-// Monster battles: 8 exercises against one monster.
-// Every correct answer hits it; after 4 hits it changes, after 8 it loses.
+// Monster battles: one exercise per heart (as many as the drill has levels).
+// Every correct answer hits the monster; halfway it changes, at the end it loses.
 // Three wrong tries at one exercise = it wins back a heart, if it lost any.
 // Each monster, with its lines and exercises, is in its own drill-*.js file.
 
-const HITS_TO_ANGER = 4;
-const HITS_TO_WIN = 8;
+const heartsOf = (d) => d.levels.length;
+const hitsToWin = () => heartsOf(drill);
+const hitsToAnger = () => hitsToWin() / 2;
 
 // ---------- Game ----------
 const $ = (id) => document.getElementById(id);
@@ -20,14 +21,15 @@ let drill, hits, firstTry, tries, current, locked, afterNext, replaced, record;
 let grown = false; // has it changed shape in this battle?
 let session = 0; // goes up when the battle on screen changes, to stop old timers
 
-const looksAngry = (h) => h >= HITS_TO_ANGER || Boolean(drill.staysAngry && grown);
+const looksAngry = (h) => h >= hitsToAnger() || Boolean(drill.staysAngry && grown);
 const say = (text) => { $("bubble").textContent = text; };
 
 // shownHits can lag behind hits: it only changes shape after the "ouch".
 function drawMonster(mood, shownHits = hits) {
   const angry = looksAngry(shownHits);
-  $("monsterArt").innerHTML = drill.svg(mood, angry, shownHits);
-  $("monsterArt").style.transform = `scale(${mood === "beaten" ? 1 : drill.size(hits, angry)})`;
+  const eighths = (h) => (h * 8) / hitsToWin(); // the drawings think in 8 hits
+  $("monsterArt").innerHTML = drill.svg(mood, angry, eighths(shownHits));
+  $("monsterArt").style.transform = `scale(${mood === "beaten" ? 1 : drill.size(eighths(hits), angry)})`;
   $("monster").classList.toggle("angry", angry && mood !== "beaten");
 }
 
@@ -38,10 +40,10 @@ function animate(el, cls) {
 }
 
 function drawHearts() {
-  const left = HITS_TO_WIN - hits;
-  $("hearts").innerHTML = Array.from({ length: HITS_TO_WIN },
+  const left = hitsToWin() - hits;
+  $("hearts").innerHTML = Array.from({ length: hitsToWin() },
     (_, i) => `<span class="${i < left ? "" : "lost"}">❤️</span>`).join("");
-  $("hearts").setAttribute("aria-label", `למפלצת נשארו ${left} לבבות מתוך ${HITS_TO_WIN}`);
+  $("hearts").setAttribute("aria-label", `למפלצת נשארו ${left} לבבות מתוך ${hitsToWin()}`);
 }
 
 function setDrill(d) {
@@ -51,7 +53,7 @@ function setDrill(d) {
   firstTry = 0;
   record = null;
   grown = false;
-  document.body.dataset.drill = d.id;
+  document.body.dataset.drill = d.family || d.id;
   document.documentElement.style.setProperty("--mc", d.color);
   $("title").textContent = `קרב מפלצות: ${d.topic}`;
   $("monsterName").textContent = d.name;
@@ -72,22 +74,42 @@ function newBattle(d) {
 }
 
 // ---------- Choosing a monster ----------
-function showPicker() {
+// Without a family: one card per monster or family. With one: its members.
+function showPicker(family) {
   session++;
   setActive(null);
-  $("title").textContent = "עם מי נלחמים היום?";
   ["topRow", "scene", "playCard", "endCard"].forEach((id) => show(id, false));
   show("pickCard", true);
-  $("picker").innerHTML = DRILLS.map((d) => {
-    const saved = savedBattle(d);
-    const left = saved ? HITS_TO_WIN - saved.hits : 0;
-    return `<div class="pick-slot"><button type="button" class="pick" data-id="${d.id}" style="--mc:${d.color}">
-      ${d.svg("happy", false, 0)}
-      <span class="monster-name">${d.name}</span>
-      <span class="pick-topic">${d.topic}</span>
-      <span class="pick-saved">${left ? `ממשיכים בקרב · ❤️ ${left}` : ""}</span>
-    </button>${left ? `<button type="button" class="switch-btn restart" data-id="${d.id}">להתחיל מחדש</button>` : ""}</div>`;
-  }).join("");
+  show("backBtn", Boolean(family));
+  $("title").textContent = family ? FAMILIES[family].title : "עם מי נלחמים היום?";
+  $("pickTip").textContent = family ? FAMILIES[family].tip : "פותרים תרגיל נכון — פוגעים במפלצת. נגמרו לה הלבבות? ניצחתם!";
+  $("picker").innerHTML = family
+    ? DRILLS.filter((d) => d.family === family).map(drillCard).join("")
+    : DRILLS.filter((d) => !d.family).map(drillCard).join("") + Object.keys(FAMILIES).map(familyCard).join("");
+}
+
+function cardHTML(attrs, d, name, topic, note) {
+  return `<button type="button" class="pick" ${attrs} style="--mc:${d.color}">
+    ${d.svg("happy", false, 0)}
+    <span class="monster-name">${name}</span>
+    <span class="pick-topic">${topic}</span>
+    <span class="pick-saved">${note}</span>
+  </button>`;
+}
+
+function drillCard(d) {
+  const saved = savedBattle(d);
+  const left = saved ? heartsOf(d) - saved.hits : 0;
+  const note = left ? `ממשיכים בקרב · ❤️ ${left}` : beaten().includes(d.id) ? "⭐ ניצחתם!" : "";
+  const restart = left ? `<button type="button" class="switch-btn restart" data-id="${d.id}">להתחיל מחדש</button>` : "";
+  return `<div class="pick-slot">${cardHTML(`data-id="${d.id}"`, d, d.name, d.topic, note)}${restart}</div>`;
+}
+
+function familyCard(id) {
+  const members = DRILLS.filter((d) => d.family === id);
+  const stars = members.filter((d) => beaten().includes(d.id)).length;
+  const note = members.some(savedBattle) ? "יש קרב שמחכה לכם" : stars ? `⭐ ${stars} מתוך ${members.length}` : `${members.length} מפלצות`;
+  return `<div class="pick-slot">${cardHTML(`data-family="${id}"`, members.at(-1), FAMILIES[id].name, FAMILIES[id].topic, note)}</div>`;
 }
 
 function pick(d) {
@@ -109,7 +131,7 @@ function saveBattle(ex, hitsNow = hits, isReplacement = replaced) {
   try {
     localStorage.setItem(drill.battleKey, JSON.stringify({
       at: Date.now(), hits: hitsNow, firstTry, tries, replaced: isReplacement, ex, record,
-      grown: grown || hitsNow >= HITS_TO_ANGER,
+      grown: grown || hitsNow >= hitsToAnger(),
     }));
     setActive(drill.id);
   } catch { /* storage blocked: the game just won't resume */ }
@@ -120,6 +142,15 @@ function setActive(id) {
     if (id) localStorage.setItem(ACTIVE_KEY, id);
     else localStorage.removeItem(ACTIVE_KEY);
   } catch { /* storage blocked */ }
+}
+
+// Monsters beaten at least once get a star on their card.
+const BEATEN_KEY = "monsters_beaten";
+function beaten() {
+  try { return JSON.parse(localStorage.getItem(BEATEN_KEY)) || []; } catch { return []; }
+}
+function markBeaten(id) {
+  try { localStorage.setItem(BEATEN_KEY, JSON.stringify([...new Set([...beaten(), id])])); } catch { /* storage blocked */ }
 }
 
 function clearBattle() {
@@ -140,15 +171,15 @@ function resumeBattle(d, saved) {
   setDrill(d);
   ({ hits, firstTry, record } = saved);
   record.last = Date.now(); // the time away isn't practice
-  grown = saved.grown ?? hits >= HITS_TO_ANGER;
+  grown = saved.grown ?? hits >= hitsToAnger();
   drawHearts();
-  if (hits >= HITS_TO_WIN) win();
+  if (hits >= hitsToWin()) win();
   else if (saved.ex) nextExercise(saved.replaced, saved.ex, saved.tries);
   else nextExercise(saved.replaced);
 }
 
 function nextExercise(isReplacement = false, ex = draw(drill.levels[hits]), triesSoFar = 0) {
-  record ??= newPracticeRecord(drill.topic, HITS_TO_WIN);
+  record ??= newPracticeRecord(drill.logTopic || drill.topic, hitsToWin());
   current = drill.parse(ex);
   tries = triesSoFar;
   replaced = isReplacement;
@@ -253,8 +284,8 @@ async function onCorrect(given) {
   if (mine !== session) return;
   $("monster").classList.remove("hit");
 
-  if (hits === HITS_TO_WIN) return win();
-  if (hits === HITS_TO_ANGER && !(drill.staysAngry && grown)) {
+  if (hits === hitsToWin()) return win();
+  if (hits === hitsToAnger() && !(drill.staysAngry && grown)) {
     grown = true;
     drawMonster("happy");
     say(drill.lines.grow);
@@ -285,7 +316,7 @@ function onWrong(given) {
       record.hits = hits;
       savePracticeRecord(record);
       drawHearts();
-      $("hearts").children[HITS_TO_WIN - hits - 1].classList.add("back");
+      $("hearts").children[hitsToWin() - hits - 1].classList.add("back");
       $("scene").scrollIntoView({ block: "nearest" }); // on a phone the hearts may be off screen
     }
     saveBattle(null, hits, true);
@@ -309,12 +340,13 @@ function onWrong(given) {
 
 function win() {
   clearBattle();
+  markBeaten(drill.id);
   drawMonster("beaten");
   say(drill.lines.surrender);
-  $("bubble").classList.toggle("tiny", drill.id === "times");
-  const solved = record.solved ?? HITS_TO_WIN;
+  $("bubble").classList.toggle("tiny", drill.family === "times");
+  const solved = record.solved ?? hitsToWin();
   $("endText").textContent = firstTry === solved
-    ? `${drill.name} מובס, וכל 8 התרגילים נפתרו בניסיון הראשון. מושלם!`
+    ? `${drill.name} מובס, וכל ${solved} התרגילים נפתרו בניסיון הראשון. מושלם!`
     : `${drill.name} מובס! ${firstTry} מתוך ${solved} תרגילים נפתרו בניסיון הראשון.`;
   show("playCard", false);
   show("endCard", true);
@@ -375,10 +407,12 @@ groups.forEach((group) => group.forEach((input, i) => {
 
 $("nextBtn").addEventListener("click", () => afterNext());
 $("againBtn").addEventListener("click", () => newBattle(drill));
-["switchBtn", "otherBtn"].forEach((id) => $(id).addEventListener("click", showPicker));
+["switchBtn", "otherBtn"].forEach((id) => $(id).addEventListener("click", () => showPicker(drill.family)));
+$("backBtn").addEventListener("click", () => showPicker());
 $("picker").addEventListener("click", (e) => {
   const button = e.target.closest("button");
   if (!button) return;
+  if (button.dataset.family) return showPicker(button.dataset.family);
   const d = DRILLS.find((x) => x.id === button.dataset.id);
   if (!button.classList.contains("restart")) pick(d);
   else if (confirm(`להתחיל מחדש את הקרב עם ${d.name}? כל הלבבות שלו יחזרו.`)) newBattle(d);
