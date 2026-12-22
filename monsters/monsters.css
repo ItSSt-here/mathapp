@@ -11,6 +11,9 @@
 * { box-sizing: border-box; }
 .hidden { display: none !important; }
 
+/* No reload when a child swipes down. */
+html, body { overscroll-behavior-y: contain; }
+
 body {
   margin: 0;
   background: var(--bg);

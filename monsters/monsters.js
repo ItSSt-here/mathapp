@@ -198,13 +198,46 @@ function intro() {
   show("endCard", false);
 }
 
-function nextExercise(isReplacement = false) {
+// ---------- Surviving a reload ----------
+// Phones reload pages on their own (swipe down, coming back from another app,
+// tapping the link again), so the battle is saved after every step.
+const BATTLE_KEY = "monsters_battle_fraction_division";
+const BATTLE_MAX_AGE = 3 * 60 * 60 * 1000; // after a longer break, start fresh
+
+// ex = the exercise on screen, or null when the next one should be drawn.
+function saveBattle(ex, hitsNow = hits, isReplacement = replaced) {
+  try {
+    localStorage.setItem(BATTLE_KEY, JSON.stringify({ at: Date.now(), hits: hitsNow, firstTry, tries, replaced: isReplacement, ex, record }));
+  } catch { /* storage blocked: the game just won't resume */ }
+}
+
+function clearBattle() {
+  try { localStorage.removeItem(BATTLE_KEY); } catch { /* nothing to clear */ }
+}
+
+function resumeBattle() {
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem(BATTLE_KEY)); } catch { /* start fresh */ }
+  if (!saved?.record || Date.now() - saved.at > BATTLE_MAX_AGE) return;
+  ({ hits, firstTry, record } = saved);
+  drawHearts();
+  if (hits >= HITS_TO_WIN) {
+    show("startCard", false);
+    win();
+  } else if (saved.ex) {
+    nextExercise(saved.replaced, saved.ex, saved.tries);
+  } else {
+    nextExercise(saved.replaced);
+  }
+}
+
+function nextExercise(isReplacement = false, ex = draw(LEVELS[hits]), triesSoFar = 0) {
   record ??= newPracticeRecord("חילוק שברים", HITS_TO_WIN);
-  const ex = draw(LEVELS[hits]);
   const [p, q] = ex.split(" ").map(parse);
   current = { ex, p, q, answer: reduce(p.n * q.d, p.d * q.n) };
-  tries = 0;
+  tries = triesSoFar;
   replaced = isReplacement;
+  saveBattle(ex);
   locked = false;
   $("problem").innerHTML = [termHTML(p), op("÷"), termHTML(q), op("=")].join("");
   inputs.forEach((i) => { i.value = ""; i.disabled = false; });
@@ -280,6 +313,7 @@ async function onCorrect() {
   record.hits = hits + 1;
   record.firstTry = firstTry;
   savePracticeRecord(record);
+  saveBattle(null, hits + 1, false);
   show("checkBtn", false);
 
   feedback(`<b>נכון!</b> ${line(valueHTML(current.answer))}`, true);
@@ -318,6 +352,8 @@ function onUnfinished(todo) {
 function onWrong(given) {
   tries++;
   logMiss(false);
+  if (tries < 3) saveBattle(current.ex);
+  else saveBattle(null, hits, true);
   drawMonster("laugh");
   animate($("monster"), "laugh");
   if (tries < 3) {
@@ -336,6 +372,7 @@ function onWrong(given) {
 }
 
 function win() {
+  clearBattle();
   drawMonster("beaten");
   say("די, די, אני נכנע! אתם אלופי השברים!");
   $("endText").textContent = firstTry === HITS_TO_WIN
@@ -400,3 +437,4 @@ $("nextBtn").addEventListener("click", () => afterNext());
 $("againBtn").addEventListener("click", intro);
 
 intro();
+resumeBattle();
