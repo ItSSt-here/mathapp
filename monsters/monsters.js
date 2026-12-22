@@ -1,11 +1,12 @@
 // Monster battles: one exercise per heart (as many as the drill has levels).
 // Every correct answer hits the monster; halfway it changes, at the end it loses.
+// A drill with "neverGrows" skips the halfway change.
 // Three wrong tries at one exercise = it wins back a heart, if it lost any.
 // Each monster, with its lines and exercises, is in its own drill-*.js file.
 
 const heartsOf = (d) => d.levels.length;
 const hitsToWin = () => heartsOf(drill);
-const hitsToAnger = () => hitsToWin() / 2;
+const hitsToAnger = () => (drill.neverGrows ? Infinity : hitsToWin() / 2);
 
 // ---------- Game ----------
 const $ = (id) => document.getElementById(id);
@@ -171,7 +172,7 @@ function resumeBattle(d, saved) {
   setDrill(d);
   ({ hits, firstTry, record } = saved);
   record.last = Date.now(); // the time away isn't practice
-  grown = saved.grown ?? hits >= hitsToAnger();
+  grown = !drill.neverGrows && (saved.grown ?? hits >= hitsToAnger());
   drawHearts();
   if (hits >= hitsToWin()) win();
   else if (saved.ex) nextExercise(saved.replaced, saved.ex, saved.tries);
